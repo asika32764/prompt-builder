@@ -90,7 +90,7 @@ Public usage is documented in [README.md](../README.md).
 
 - `require` in `composer.json` contains only PHP and `ext-mbstring`. `PromptBuilder`, `PromptEscaper` and `JsonSchema` must work without any package; template engine packages belong in `require-dev` and `suggest`. When they change, update the per-engine install commands in `README.md`.
 - `PromptBuilder` is immutable. Methods that add or change something return a new instance, are marked `#[\NoDiscard]`, and add blocks through `addBlock()`. Block closures are `static` and use the builder passed to them, not `$this`, so bindings of the printed instance apply. `section()` callbacks must return the builder.
-- Flow control is only `pipe()`, do not add a flow control trait dependency.
+- Flow control is only `pipe()` and `pipeIf()`, do not add a flow control trait dependency.
 - Builder text arguments are trusted Markdown. Untrusted values go through `bind()`, `safeUserInputBlock()`, `codeBlock()` or `selectOptions()`.
 - Boundary IDs default to a content hash so that prompt caches stay valid; do not make them random.
 - `PromptEdge` prints `PromptBuilderInterface` as is, but escapes `SafeString` with `{{ }}`; it is printed with `{!! !!}`. Implementations of the interface must escape untrusted values themselves.

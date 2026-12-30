@@ -56,8 +56,8 @@ Requires the `mbstring` extension. Choose the package version by your PHP versio
 
 | PHP        | Package version |
 |------------|-----------------|
-| 8.2 - 8.4  | 0.1.0           |
-| 8.5+       | 0.2.0           |
+| 8.2 - 8.4  | ^0.1.0           |
+| 8.5+       | ^0.2.0           |
 
 ```sh
 composer require asika/prompt-builder
@@ -175,12 +175,17 @@ third argument.
 
 ### Flow Control
 
-`pipe()` passes the builder to a callback and returns its result, to add blocks conditionally or in a loop without
-breaking the chain. The callback must return a builder.
+`pipe()` passes the builder to a callback and returns its result, to add blocks in a loop without breaking the chain.
+`pipeIf()` runs its first callback if the condition is truthy, otherwise the optional second one. Callbacks must return
+a builder.
 
 ```php
 $builder = $builder
-    ->pipe(fn(PromptBuilder $b) => $isVip ? $b->line('Reply with high priority.') : $b)
+    ->pipeIf(
+        $isVip,
+        fn(PromptBuilder $b) => $b->line('Reply with high priority.'),
+        fn(PromptBuilder $b) => $b->line('Reply with normal priority.'),
+    )
     ->pipe(function (PromptBuilder $b) use ($examples) {
         foreach ($examples as $example) {
             $b = $b->jsonExample($example);

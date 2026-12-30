@@ -131,6 +131,20 @@ class PromptBuilder implements PromptBuilderInterface
         return $callback($this);
     }
 
+    /**
+     * Same as pipe(), but picks the callback by a condition. Returns this builder if there is nothing to run.
+     *
+     * @param callable(static): static        $callback  Runs if the condition is truthy.
+     * @param (callable(static): static)|null $otherwise Runs if the condition is falsy.
+     */
+    #[\NoDiscard]
+    public function pipeIf(mixed $condition, callable $callback, ?callable $otherwise = null): static
+    {
+        $callback = $condition ? $callback : $otherwise;
+
+        return $callback === null ? $this : $this->pipe($callback);
+    }
+
     #[\NoDiscard]
     public function link(string|\Stringable $text, string|\Stringable $url): static
     {

@@ -21,6 +21,18 @@ class PromptBuilderTest extends TestCase
     }
 
     #[Test]
+    public function pipeIfRunsTheCallbackMatchingTheCondition(): void
+    {
+        $base = new PromptBuilder();
+        $yes = static fn(PromptBuilder $b) => $b->line('yes');
+        $no = static fn(PromptBuilder $b) => $b->line('no');
+
+        self::assertSame('yes', (string) $base->pipeIf(1, $yes, $no));
+        self::assertSame('no', (string) $base->pipeIf('', $yes, $no));
+        self::assertSame($base, $base->pipeIf(false, $yes));
+    }
+
+    #[Test]
     public function assemblesMarkdownBlocks(): void
     {
         $builder = new PromptBuilder()

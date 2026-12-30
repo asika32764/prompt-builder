@@ -23,6 +23,8 @@ model in the background, not for prompts typed by end users.
 * [PHP AI Prompt Builder](#php-ai-prompt-builder)
   * [Table of Contents](#table-of-contents)
   * [Installation](#installation)
+    * [Agent Skill](#agent-skill)
+    * [Composer Installation](#composer-installation)
   * [Quick Start](#quick-start)
   * [PromptBuilder](#promptbuilder)
     * [Text and Sections](#text-and-sections)
@@ -51,6 +53,19 @@ model in the background, not for prompts typed by end users.
 <!-- TOC -->
 
 ## Installation
+
+### Agent Skill
+
+Teach your AI coding agent to use this package with [skills](https://github.com/vercel-labs/skills), which requires
+Node.js:
+
+```sh
+npx skills add asika32764/prompt-builder
+```
+
+Add `-g` to install it for all your projects.
+
+### Composer Installation
 
 Requires the `mbstring` extension. Choose the package version by your PHP version:
 

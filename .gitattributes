@@ -8,6 +8,8 @@
 /.githooks/** export-ignore
 /.github export-ignore
 /.github/** export-ignore
+/skills export-ignore
+/skills/** export-ignore
 /tests export-ignore
 /tests/** export-ignore
 /tmp export-ignore

@@ -1,4 +1,4 @@
-# PHP Prompt Builder
+# PHP AI Prompt Builder
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/asika32764/prompt-builder/tests.yml?label=Tests&style=flat-square)](https://github.com/asika32764/prompt-builder/actions/workflows/tests.yml)
 [![License](https://img.shields.io/github/license/asika32764/prompt-builder?style=flat-square)](https://github.com/asika32764/prompt-builder/blob/main/LICENSE)

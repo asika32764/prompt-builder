@@ -1,6 +1,6 @@
 {
     "name": "asika/prompt-builder",
-    "description": "PHP Prompt Builder",
+    "description": "PHP Prompt Builder - Build AI prompts in PHP with safe handling of untrusted input.",
     "type": "library",
     "license": "MIT",
     "autoload": {

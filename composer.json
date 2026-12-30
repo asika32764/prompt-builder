@@ -8,6 +8,11 @@
             "Asika\\PromptBuilder\\": "src/"
         }
     },
+    "autoload": {
+        "psr-4": {
+            "Asika\\PromptBuilder\\Tests": "tests/"
+        }
+    },
     "authors": [
         {
             "name": "Simon Asika",

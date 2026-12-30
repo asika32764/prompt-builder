@@ -4,29 +4,21 @@ declare(strict_types=1);
 
 namespace Asika\PromptBuilder;
 
-use Windwalker\Utilities\Classes\FlowControlTrait;
-
 /**
  * Assembles a Markdown prompt. Nothing is rendered, the output is plain text.
+ *
+ * The builder is immutable: every method returns a new instance, so always use the returned value.
  *
  * Text passed to heading(), line(), link(), list(), table() and the questions or instructions is trusted
  * Markdown. Pass untrusted values through bind(), safeUserInputBlock(), codeBlock() or selectOptions().
  */
 class PromptBuilder implements PromptBuilderInterface
 {
-    // Not ChainingTrait, which does not exist in the Windwalker 4.1 used on PHP 8.2.
-    use FlowControlTrait;
-
-    /** @var list<\Closure(): string> */
+    /** @var list<\Closure(PromptBuilder): string>  Receives the builder being printed, for its bindings. */
     protected array $blocks = [];
 
-    /** @var \ArrayObject<string, string>  Shared with sections. */
-    protected \ArrayObject $bindings;
-
-    public function __construct()
-    {
-        $this->bindings = new \ArrayObject();
-    }
+    /** @var array<string, string> */
+    protected array $bindings = [];
 
     /**
      * Bind untrusted values to `:name` variables. Values are escaped, the last value of a name wins and unbound
@@ -34,15 +26,19 @@ class PromptBuilder implements PromptBuilderInterface
      *
      * @param string|array<string, string|\Stringable|int|float|null> $name
      */
+    #[\NoDiscard]
     public function bind(string|array $name, string|\Stringable|int|float|null $value = null): static
     {
+        $new = clone $this;
+
         foreach (is_array($name) ? $name : [$name => $value] as $key => $item) {
-            $this->bindings[(string) $key] = (string) $item;
+            $new->bindings[(string) $key] = (string) $item;
         }
 
-        return $this;
+        return $new;
     }
 
+    #[\NoDiscard]
     public function heading(string|\Stringable $text, int $level = 2): static
     {
         if ($level < 1 || $level > 6) {
@@ -50,38 +46,109 @@ class PromptBuilder implements PromptBuilderInterface
         }
 
         return $this->addBlock(
-            fn() => str_repeat('#', $level) . ' ' . str_replace(["\r", "\n"], ' ', $this->resolve($text)),
+            static fn(self $builder) => str_repeat('#', $level) . ' '
+                . str_replace(["\r", "\n"], ' ', $builder->resolve($text)),
         );
+    }
+
+    #[\NoDiscard]
+    public function heading1(string|\Stringable $text): static
+    {
+        return $this->heading($text, 1);
+    }
+
+    #[\NoDiscard]
+    public function heading2(string|\Stringable $text): static
+    {
+        return $this->heading($text, 2);
+    }
+
+    #[\NoDiscard]
+    public function heading3(string|\Stringable $text): static
+    {
+        return $this->heading($text, 3);
+    }
+
+    #[\NoDiscard]
+    public function heading4(string|\Stringable $text): static
+    {
+        return $this->heading($text, 4);
+    }
+
+    #[\NoDiscard]
+    public function heading5(string|\Stringable $text): static
+    {
+        return $this->heading($text, 5);
+    }
+
+    #[\NoDiscard]
+    public function heading6(string|\Stringable $text): static
+    {
+        return $this->heading($text, 6);
     }
 
     /**
      * Add a paragraph of Markdown.
      */
+    #[\NoDiscard]
     public function line(string|\Stringable $text): static
     {
-        return $this->addBlock(fn() => $this->resolve($text));
+        return $this->addBlock(static fn(self $builder) => $builder->resolve($text));
     }
 
     /**
      * Add a heading followed by the blocks built in the callback.
      *
-     * @param \Closure(PromptBuilder): mixed $callback
+     * The callback receives an empty builder and must return the built one. It shares the bindings of this builder,
+     * its own bindings win inside the section.
+     *
+     * @param \Closure(PromptBuilder): PromptBuilder $callback
+     *
+     * @throws \LogicException If the callback does not return a builder.
      */
+    #[\NoDiscard]
     public function section(string|\Stringable $title, \Closure $callback, int $level = 2): static
     {
-        $this->heading($title, $level);
+        $empty = clone $this;
+        $empty->blocks = [];
+        $empty->bindings = [];
 
-        $sub = new static();
-        $sub->bindings = $this->bindings;
-        $callback($sub);
+        $sub = $callback($empty);
 
-        return $this->addBlock($sub->__toString(...));
+        if (!$sub instanceof self) {
+            throw new \LogicException('The section callback must return the builder it built.');
+        }
+
+        return $this->heading($title, $level)->addBlock(
+            static function (self $builder) use ($sub) {
+                $section = clone $sub;
+                $section->bindings += $builder->bindings;
+
+                return (string) $section;
+            },
+        );
     }
 
+    /**
+     * Pass the builder to a callback and return its result, to add blocks conditionally without breaking the chain.
+     *
+     * @param callable(static): static $callback
+     */
+    #[\NoDiscard]
+    public function pipe(callable $callback): static
+    {
+        return $callback($this);
+    }
+
+    #[\NoDiscard]
     public function link(string|\Stringable $text, string|\Stringable $url): static
     {
         return $this->addBlock(
-            fn() => sprintf('[%s](%s)', $this->resolve($text), $this->resolveUrl((string) $url)),
+            static fn(self $builder) => sprintf(
+                '[%s](%s)',
+                $builder->resolve($text),
+                $builder->resolveUrl((string) $url),
+            ),
         );
     }
 
@@ -90,11 +157,13 @@ class PromptBuilder implements PromptBuilderInterface
      *
      * @param array<int|string, string|\Stringable|int|float|array> $items
      */
+    #[\NoDiscard]
     public function list(array $items, bool $ordered = false): static
     {
-        return $this->addBlock(fn() => $this->formatList($items, $ordered));
+        return $this->addBlock(static fn(self $builder) => $builder->formatList($items, $ordered));
     }
 
+    #[\NoDiscard]
     public function orderedList(array $items): static
     {
         return $this->list($items, true);
@@ -104,6 +173,7 @@ class PromptBuilder implements PromptBuilderInterface
      * @param array<array<int|string, string|\Stringable|int|float|null>> $rows
      * @param list<string>|null                                           $headers Default is keys of first row.
      */
+    #[\NoDiscard]
     public function table(array $rows, ?array $headers = null): static
     {
         $headers ??= array_keys(array_values($rows)[0] ?? []);
@@ -116,14 +186,14 @@ class PromptBuilder implements PromptBuilderInterface
         $keys = $rows !== [] && !array_is_list(array_values($rows)[0]) ? $headers : array_keys($headers);
 
         return $this->addBlock(
-            function () use ($rows, $headers, $keys) {
+            static function (self $builder) use ($rows, $headers, $keys) {
                 $lines = [
-                    $this->formatRow($headers),
-                    $this->formatRow(array_fill(0, count($headers), '---')),
+                    $builder->formatRow($headers),
+                    $builder->formatRow(array_fill(0, count($headers), '---')),
                 ];
 
                 foreach ($rows as $row) {
-                    $lines[] = $this->formatRow(array_map(fn($key) => $row[$key] ?? '', $keys));
+                    $lines[] = $builder->formatRow(array_map(fn($key) => $row[$key] ?? '', $keys));
                 }
 
                 return implode("\n", $lines);
@@ -139,6 +209,7 @@ class PromptBuilder implements PromptBuilderInterface
      * @param array<int|string, string|\Stringable|int|float> $options
      * @param string|\Stringable|null                         $instruction Replaces the default reply instruction.
      */
+    #[\NoDiscard]
     public function selectOptions(
         string|\Stringable $question,
         array $options,
@@ -168,9 +239,9 @@ class PromptBuilder implements PromptBuilderInterface
         $json = $this->encodeJson($items);
 
         return $this->addBlock(
-            fn() => implode(
+            static fn(self $builder) => implode(
                 "\n\n",
-                [$this->resolve($question), $this->resolve($instruction), PromptEscaper::fence($json, 'json')],
+                [$builder->resolve($question), $builder->resolve($instruction), PromptEscaper::fence($json, 'json')],
             ),
         );
     }
@@ -178,6 +249,7 @@ class PromptBuilder implements PromptBuilderInterface
     /**
      * Show the model an example of the JSON to reply. This is a plain example, not a JSON Schema.
      */
+    #[\NoDiscard]
     public function jsonExample(
         mixed $example,
         string|\Stringable $instruction = 'Reply with JSON only, following the structure of this example:',
@@ -185,7 +257,8 @@ class PromptBuilder implements PromptBuilderInterface
         $json = $this->encodeJson($example);
 
         return $this->addBlock(
-            fn() => $this->resolve($instruction) . "\n\n" . PromptEscaper::fence($json, 'json'),
+            static fn(self $builder) => $builder->resolve($instruction) . "\n\n"
+                . PromptEscaper::fence($json, 'json'),
         );
     }
 
@@ -194,6 +267,7 @@ class PromptBuilder implements PromptBuilderInterface
      *
      * @see PromptEscaper::safeUserInputBlock()
      */
+    #[\NoDiscard]
     public function safeUserInputBlock(
         string $label,
         string|\Stringable $content,
@@ -201,39 +275,45 @@ class PromptBuilder implements PromptBuilderInterface
     ): static {
         $block = (string) PromptEscaper::safeUserInputBlock($label, $content, $boundaryId);
 
-        return $this->addBlock(fn() => $block);
+        return $this->addBlock(static fn() => $block);
     }
 
+    #[\NoDiscard]
     public function codeBlock(string|\Stringable $code, string $language = ''): static
     {
         $block = (string) PromptEscaper::fence($code, $language);
 
-        return $this->addBlock(fn() => $block);
+        return $this->addBlock(static fn() => $block);
     }
 
     /**
      * Add trusted content as is, without replacing variables.
      */
+    #[\NoDiscard]
     public function raw(string|\Stringable $content): static
     {
-        return $this->addBlock(fn() => (string) $content);
+        return $this->addBlock(static fn() => (string) $content);
     }
 
     public function __toString(): string
     {
-        $blocks = array_map(fn(\Closure $block) => $block(), $this->blocks);
+        $blocks = array_map(fn(\Closure $block) => $block($this), $this->blocks);
 
         return implode("\n\n", array_filter($blocks, fn(string $block) => $block !== ''));
     }
 
     /**
-     * @param \Closure(): string $block
+     * Return a copy of this builder with one more block.
+     *
+     * @param \Closure(PromptBuilder): string $block
      */
+    #[\NoDiscard]
     protected function addBlock(\Closure $block): static
     {
-        $this->blocks[] = $block;
+        $new = clone $this;
+        $new->blocks[] = $block;
 
-        return $this;
+        return $new;
     }
 
     protected function resolve(string|\Stringable $text): string

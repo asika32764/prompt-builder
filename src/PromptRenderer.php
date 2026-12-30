@@ -9,15 +9,14 @@ use Windwalker\Edge\Cache\EdgeArrayCache;
 use Windwalker\Edge\Cache\EdgeFileCache;
 use Windwalker\Edge\Compiler\EdgeCompiler;
 use Windwalker\Edge\Loader\EdgeFileLoader;
-use Windwalker\Renderer\CompositeRenderer;
 use Windwalker\Renderer\EdgeRenderer;
 use Windwalker\Renderer\RendererInterface;
 
 /**
- * Renders prompt templates with Windwalker Renderer. The engine is chosen by the file extension.
+ * Renders prompt templates with Windwalker Renderer, Edge by default. Inject a renderer to use another engine.
  *
- * With the default renderer, `{{ }}` in Edge templates escapes for prompts and `{!! !!}` prints as is. Other
- * engines keep their own escaping, use `$escaper` in those templates.
+ * With the default renderer, `{{ }}` escapes for prompts and `{!! !!}` prints as is. An injected renderer keeps its own
+ * escaping, use `$escaper` in those templates.
  */
 class PromptRenderer
 {
@@ -46,26 +45,18 @@ class PromptRenderer
         return $this->renderer;
     }
 
-    protected function createRenderer(string|array $paths, array $options): CompositeRenderer
+    protected function createRenderer(string|array $paths, array $options): EdgeRenderer
     {
-        $renderer = new CompositeRenderer($paths, $options);
+        $renderer = new EdgeRenderer(['paths' => (array) $paths] + $options);
 
-        $renderer->extend(
-            function (object $adapter): object {
-                if ($adapter instanceof EdgeRenderer) {
-                    $adapter->setEngineBuilder(
-                        fn(array $options) => new $this->edgeClass(
-                            new EdgeFileLoader($options['paths'] ?? [], $options['file_extensions'] ?: null),
-                            ($options['cache_path'] ?? null)
-                                ? new EdgeFileCache($options['cache_path'])
-                                : new EdgeArrayCache(),
-                            new EdgeCompiler(),
-                        ),
-                    );
-                }
-
-                return $adapter;
-            },
+        $renderer->setEngineBuilder(
+            fn(array $options) => new $this->edgeClass(
+                new EdgeFileLoader($options['paths'] ?? [], $options['file_extensions'] ?: null),
+                ($options['cache_path'] ?? null)
+                    ? new EdgeFileCache($options['cache_path'])
+                    : new EdgeArrayCache(),
+                new EdgeCompiler(),
+            ),
         );
 
         return $renderer;

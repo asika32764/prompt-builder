@@ -21,18 +21,18 @@
     ],
     "minimum-stability": "beta",
     "require": {
-        "php": "^8.2",
-        "windwalker/renderer": "^4.1",
-        "windwalker/filesystem": "^4.1",
-        "windwalker/utilities": "^4.1"
+        "php": "^8.2"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
         "friendsofphp/php-cs-fixer": "^3.95",
-        "windwalker/edge": "^4.1"
+        "windwalker/edge": "^4.1",
+        "windwalker/renderer": "^4.1",
+        "windwalker/utilities": "^4.1"
     },
     "suggest": {
-        "windwalker/edge": "Required to use the Edge template renderer",
+        "windwalker/renderer": "Required to use PromptRenderer",
+        "windwalker/edge": "Required to use PromptRenderer with Edge templates",
         "twig/twig": "Required to use the Twig template renderer",
         "league/plates": "Required to use the Plates template renderer",
         "mustache/mustache": "Required to use the Mustache template renderer",

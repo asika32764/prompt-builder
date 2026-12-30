@@ -1,15 +1,20 @@
 # PHP Prompt Builder
 
+[![Tests](https://img.shields.io/github/actions/workflow/status/asika32764/prompt-builder/tests.yml?label=Tests&style=flat-square)](https://github.com/asika32764/prompt-builder/actions/workflows/tests.yml)
+[![License](https://img.shields.io/github/license/asika32764/prompt-builder?style=flat-square)](https://github.com/asika32764/prompt-builder/blob/main/LICENSE)
+[![Packagist Version](https://img.shields.io/packagist/v/asika/prompt-builder?style=flat-square)](https://packagist.org/packages/asika/prompt-builder)
+[![Packagist PHP Version](https://img.shields.io/packagist/dependency-v/asika/prompt-builder/php?style=flat-square)](https://packagist.org/packages/asika/prompt-builder)
+
 Build AI prompts in PHP, with escaping for untrusted input. It is designed for prompts that your server sends to a
 model in the background, not for prompts typed by end users.
 
 - `PromptBuilder` assembles Markdown with a fluent interface.
-- `PromptRenderer` renders prompt templates with [Windwalker Renderer](https://windwalker.io/documentation/components/renderer/composite.html). Supported template engines includes:
-  - League Plates
-  - Blade
-  - Twig
-  - Mustache
-  - Edge (Blade compatible)
+- `PromptRenderer` renders prompt templates with [Windwalker Renderer](https://windwalker.io/documentation/components/renderer/composite.html). Edge is the default, other engines can be injected:
+  - [Edge](https://windwalker.io/documentation/components/edge/) (Blade compatible)
+  - [League Plates](https://platesphp.com/)
+  - [Blade](https://laravel.com/docs/blade)
+  - [Twig](https://twig.symfony.com/)
+  - [Mustache](https://mustache.github.io/)
 - `JsonSchema` builds OpenAI compatible JSON schemas for prompts.
 
 ## Table of Contents
@@ -38,6 +43,8 @@ model in the background, not for prompts typed by end users.
       * [Twig](#twig)
       * [Mustache](#mustache)
     * [Other Engines](#other-engines)
+      * [Blade](#blade)
+      * [Plates](#plates)
   * [JSON Schema](#json-schema)
   * [Development](#development)
   * [License](#license)
@@ -51,10 +58,24 @@ Requires PHP 8.2 or later.
 composer require asika/prompt-builder
 ```
 
-To use Edge templates, also install:
+`PromptBuilder` and `JsonSchema` have no dependencies. To use [PromptRenderer](#promptrenderer), also install the
+packages of your template engine:
 
 ```sh
-composer require windwalker/edge
+# Edge (default)
+composer require windwalker/renderer windwalker/edge
+
+# Blade
+composer require windwalker/renderer illuminate/view
+
+# Twig
+composer require windwalker/renderer twig/twig
+
+# Mustache
+composer require windwalker/renderer mustache/mustache
+
+# Plates
+composer require windwalker/renderer league/plates
 ```
 
 ## Quick Start
@@ -112,50 +133,66 @@ This package only builds text. Send it with the AI client of your choice.
 
 Blocks are printed in the order they are added, separated by a blank line.
 
+The builder is immutable. Every method returns a new instance and leaves the original unchanged, so chain the calls or
+assign the result:
+
+```php
+$builder->line('Lost');              // Has no effect
+$builder = $builder->line('Kept');
+```
+
+The methods are marked `#[\NoDiscard]`, so PHP 8.5+ warns when the result is ignored.
+
+This lets you share a base prompt:
+
+```php
+$base = (new PromptBuilder())->heading('Task');
+$classify = $base->line('Classify the ticket.');
+$summarize = $base->line('Summarize the ticket.');
+```
+
 ### Text and Sections
 
 ```php
-$builder->heading('Task', 1);       // Level 1 to 6, default 2
-$builder->line('Answer in **English**.');
-
-$builder->section('Rules', function (PromptBuilder $section) {
-    $section->line('Follow all of these:');
-    $section->list(['Be concise']);
-});
-
-$builder->raw('Printed as is, :variables are not replaced.');
+$builder = (new PromptBuilder())
+    ->heading('Task', 1)             // Level 1 to 6, default 2
+    ->heading3('Details')            // Shortcuts: heading1() to heading6()
+    ->line('Answer in **English**.')
+    ->section('Rules', fn(PromptBuilder $section) => $section
+        ->line('Follow all of these:')
+        ->list(['Be concise']))
+    ->raw('Printed as is, :variables are not replaced.');
 ```
 
-A section shares the bindings of its parent. Set the heading level with the third argument.
+The `section()` callback receives an empty builder and must return the built one, otherwise a `LogicException` is
+thrown. A section uses the bindings of its parent, and its own bindings win inside it. Set the heading level with the
+third argument.
 
 ### Flow Control
 
-Add blocks conditionally without breaking the chain.
+`pipe()` passes the builder to a callback and returns its result, to add blocks conditionally or in a loop without
+breaking the chain. The callback must return a builder.
 
 ```php
-$builder->heading('Task', 1)
-    ->tapIf($isVip, fn(PromptBuilder $b) => $b->line('Reply with high priority.'))
-    ->tap(function (PromptBuilder $b) use ($examples) {
+$builder = $builder
+    ->pipe(fn(PromptBuilder $b) => $isVip ? $b->line('Reply with high priority.') : $b)
+    ->pipe(function (PromptBuilder $b) use ($examples) {
         foreach ($examples as $example) {
-            $b->jsonExample($example);
+            $b = $b->jsonExample($example);
         }
+
+        return $b;
     });
 ```
-
-| Method | Behavior |
-| --- | --- |
-| `tap($callback)` | Calls the callback and returns the builder |
-| `tapIf($condition, $then, $else)` | `tap()` one of the callbacks, `$else` is optional |
-| `pipe($callback)` | Returns the result of the callback, which must be a builder |
-| `pipeIf($condition, $then, $else)` | `pipe()` one of the callbacks, `$else` is optional |
 
 ### Lists
 
 A nested array becomes a sub list. A string key is used as its parent item.
 
 ```php
-$builder->list(['Be strict', 'Priority:' => ['urgent', 'normal']]);
-$builder->orderedList(['Read the ticket', 'Choose a category']);
+$builder = $builder
+    ->list(['Be strict', 'Priority:' => ['urgent', 'normal']])
+    ->orderedList(['Read the ticket', 'Choose a category']);
 ```
 
 The first call prints:
@@ -170,16 +207,16 @@ The first call prints:
 ### Links and Tables
 
 ```php
-$builder->link('Docs', 'https://example.com/docs');
+$builder = $builder->link('Docs', 'https://example.com/docs');
 
 // Headers are taken from the keys of the first row.
-$builder->table([
+$builder = $builder->table([
     ['plan' => 'Free', 'price' => 0],
     ['plan' => 'Pro', 'price' => 10],
 ]);
 
 // Provide headers for rows without keys.
-$builder->table([['Free', 0]], ['plan', 'price']);
+$builder = $builder->table([['Free', 0]], ['plan', 'price']);
 ```
 
 ### Select Options
@@ -188,13 +225,13 @@ Asks the model to choose and reply with JSON.
 
 ```php
 // value => label
-$builder->selectOptions('Which category?', ['bug' => 'Bug report', 'billing' => 'Billing']);
+$builder = $builder->selectOptions('Which category?', ['bug' => 'Bug report', 'billing' => 'Billing']);
 
 // A list uses each item as the value. The reply is {"selected": ["..."]}
-$builder->selectOptions('Which tags?', ['php', 'database'], multiple: true);
+$builder = $builder->selectOptions('Which tags?', ['php', 'database'], multiple: true);
 
 // Replace the default reply instruction, for example to use another language.
-$builder->selectOptions('要選哪一個？', ['yes', 'no'], instruction: '只回覆 JSON：{"selected": "<value>"}');
+$builder = $builder->selectOptions('要選哪一個？', ['yes', 'no'], instruction: '只回覆 JSON：{"selected": "<value>"}');
 ```
 
 > A PHP array with keys `0, 1, 2...` is a list, so its items are used as values, not the keys.
@@ -205,7 +242,7 @@ Shows the expected reply with a plain example rather than a JSON Schema. If your
 [JSON Schema](#json-schema).
 
 ```php
-$builder->jsonExample([
+$builder = $builder->jsonExample([
     'summary' => 'One sentence summary',
     'tags' => ['tag'],
 ]);
@@ -245,7 +282,7 @@ Arguments of `heading()`, `line()`, `section()`, `link()`, `list()`, `table()` a
 are escaped, so a value cannot add headings, lists or code blocks. In a link URL, values are URL encoded.
 
 ```php
-$builder->line('Hello :name, your plan is :plan.')
+$builder = $builder->line('Hello :name, your plan is :plan.')
     ->bind(['name' => $name, 'plan' => $plan]);
 ```
 
@@ -264,7 +301,7 @@ The same content always gives the same block, so prompt caches stay valid. You m
 which accepts letters, numbers, `_` and `-`:
 
 ```php
-$builder->safeUserInputBlock('ticket', $ticketBody, $ticketId); // BOUNDARY-<ticketId>
+$builder = $builder->safeUserInputBlock('ticket', $ticketBody, $ticketId); // BOUNDARY-<ticketId>
 ```
 
 > A custom ID may be guessable. An `InvalidArgumentException` is thrown if the content contains its boundary, but
@@ -273,7 +310,7 @@ $builder->safeUserInputBlock('ticket', $ticketBody, $ticketId); // BOUNDARY-<tic
 ### Code Blocks
 
 ```php
-$builder->codeBlock($source, 'php');
+$builder = $builder->codeBlock($source, 'php');
 ```
 
 The fence is always longer than any backtick run inside the content.
@@ -292,7 +329,8 @@ The same escaping is available as static methods of `PromptEscaper`: `inline()`,
 
 ## PromptRenderer
 
-Use templates for longer prompts. The engine is chosen by the file extension.
+Use templates for longer prompts. It uses [Edge](https://windwalker.io/documentation/components/edge/) by default, or
+any [other engine](#other-engines) you inject. It needs the packages listed in [Installation](#installation).
 
 ```php
 use Asika\PromptBuilder\PromptRenderer;
@@ -351,24 +389,22 @@ use Twig\Extension\EscaperExtension;
 use Twig\Runtime\EscaperRuntime;
 use Windwalker\Renderer\TwigRenderer;
 
-$renderer = new PromptRenderer(__DIR__ . '/prompts');
+$twig = new TwigRenderer(['paths' => [__DIR__ . '/prompts']]);
 
-$renderer->getRenderer()->extend(function (object $adapter): object {
-    if ($adapter instanceof TwigRenderer) {
-        $adapter->extend(function (Environment $twig): Environment {
-            $runtime = $twig->getRuntime(EscaperRuntime::class);
-            $runtime->setEscaper('prompt', fn(string $value) => PromptEscaper::inline($value, false));
-            $runtime->addSafeClass(SafeString::class, ['prompt']);
-            $runtime->addSafeClass(PromptBuilderInterface::class, ['prompt']);
+$twig->extend(function (Environment $twig): Environment {
+    $runtime = $twig->getRuntime(EscaperRuntime::class);
+    $runtime->setEscaper('prompt', fn(string $value) => PromptEscaper::inline($value, false));
+    $runtime->addSafeClass(SafeString::class, ['prompt']);
+    $runtime->addSafeClass(PromptBuilderInterface::class, ['prompt']);
 
-            $twig->getExtension(EscaperExtension::class)->setDefaultStrategy('prompt');
+    $twig->getExtension(EscaperExtension::class)->setDefaultStrategy('prompt');
 
-            return $twig;
-        });
-    }
-
-    return $adapter;
+    return $twig;
 });
+
+$renderer = new PromptRenderer(renderer: $twig);
+
+echo $renderer->render('classify.twig', ['user' => $userName, 'ticket' => $ticketBody]);
 ```
 
 `prompts/classify.twig`:
@@ -384,13 +420,16 @@ Classify the ticket sent by {{ user }}.
 Set the `escape` option of Mustache:
 
 ```php
-$renderer = new PromptRenderer(__DIR__ . '/prompts', [
+use Windwalker\Renderer\MustacheRenderer;
+
+$renderer = new PromptRenderer(renderer: new MustacheRenderer([
+    'paths' => [__DIR__ . '/prompts'],
     'mustache' => [
         'escape' => fn(mixed $value) => $value instanceof SafeString || $value instanceof PromptBuilderInterface
             ? (string) $value
             : PromptEscaper::inline((string) $value, false),
     ],
-]);
+]));
 ```
 
 Mustache cannot call methods with arguments, so create the block in PHP:
@@ -412,19 +451,50 @@ Classify the ticket sent by {{ user }}.
 
 ### Other Engines
 
-Windwalker Renderer also supports Blade (`.blade.php`, handled by Edge unless reconfigured), Twig (`.twig`), Mustache
-(`.mustache`) and Plates (`.php`). Install the library of the engine you use.
+Inject a Windwalker renderer to use another engine, see [Installation](#installation) for its package. An injected
+renderer is used as is, so set it up to escape for prompts. Twig and Mustache are shown
+[above](#print-safestring-with--).
 
-You may pass your own renderer. It is used without modification, so Edge `{{ }}` escapes for HTML.
+#### Blade
+
+`BladeRenderer` requires the `cache_path` option, and its `{{ }}` escapes for HTML. Print values with `{!! !!}` and
+escape them yourself:
 
 ```php
-use Windwalker\Renderer\CompositeRenderer;
+use Windwalker\Renderer\BladeRenderer;
 
-$renderer = new PromptRenderer(renderer: new CompositeRenderer(__DIR__ . '/prompts'));
+$renderer = new PromptRenderer(renderer: new BladeRenderer([
+    'paths' => [__DIR__ . '/prompts'],
+    'cache_path' => __DIR__ . '/cache',
+]));
 ```
 
-To configure engines and keep the prompt escaping, modify the default renderer returned by `getRenderer()` before the
-first render.
+```blade
+Classify the ticket sent by {!! $escaper->inline($user) !!}.
+
+{!! $escaper->safeUserInputBlock('ticket', $ticket) !!}
+```
+
+#### Plates
+
+Set the file extension, otherwise `.phtml` files are used. Use `/` for sub folders, like `ticket/classify`.
+
+```php
+use Windwalker\Renderer\PlatesRenderer;
+
+$renderer = new PromptRenderer(renderer: new PlatesRenderer([
+    'paths' => [__DIR__ . '/prompts'],
+    'file_extensions' => ['php'],
+]));
+```
+
+`prompts/classify.php`:
+
+```php
+Classify the ticket sent by <?= $escaper->inline($user) ?>.
+
+<?= $escaper->safeUserInputBlock('ticket', $ticket) ?>
+```
 
 ## JSON Schema
 

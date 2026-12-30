@@ -96,16 +96,33 @@ class PromptBuilderTest extends TestCase
     }
 
     #[Test]
-    public function flowControlKeepsTheChain(): void
+    public function headingShortcutsUseTheirLevel(): void
     {
-        $line = fn(string $text) => fn(PromptBuilder $b) => $b->line($text);
+        $builder = new PromptBuilder();
 
-        self::assertSame(
-            "a\n\nc",
-            (string) (new PromptBuilder())
-                ->tapIf(true, $line('a'))
-                ->pipeIf(false, $line('b'), $line('c')),
+        for ($level = 1; $level <= 6; $level++) {
+            self::assertSame(str_repeat('#', $level) . ' T', (string) $builder->{'heading' . $level}('T'));
+        }
+    }
+
+    #[Test]
+    public function everyCallReturnsANewBuilder(): void
+    {
+        $base = (new PromptBuilder())->line(':name');
+        $a = $base->bind('name', 'a')->pipe(fn(PromptBuilder $b) => $b->line('A'));
+        $b = $base->bind('name', 'b')->section(
+            'S',
+            fn(PromptBuilder $sub) => $sub->line(':name :own')->bind('own', 'x'),
         );
+
+        self::assertSame(':name', (string) $base);
+        self::assertSame("a\n\nA", (string) $a);
+        self::assertSame("b\n\n## S\n\nb x", (string) $b);
+
+        $this->expectException(\LogicException::class);
+        $unused = $base->section('S', function (PromptBuilder $sub) {
+            $lost = $sub->line('lost');
+        });
     }
 
     #[Test]

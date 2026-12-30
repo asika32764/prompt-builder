@@ -12,7 +12,7 @@ namespace Asika\PromptBuilder;
  */
 class PromptEscaper
 {
-    public const VARIABLE_PATTERN = '/(?<![A-Za-z0-9])(\\\\?):([A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?)/';
+    public const string VARIABLE_PATTERN = '/(?<![A-Za-z0-9])(\\\\?):([A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?)/';
 
     /**
      * Escape a value used inside a line of Markdown. Line breaks are collapsed to spaces.

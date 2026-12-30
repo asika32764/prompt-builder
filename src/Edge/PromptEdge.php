@@ -14,6 +14,7 @@ use Windwalker\Utilities\Wrapper\RawWrapper;
  */
 class PromptEdge extends Edge
 {
+    #[\Override]
     public function escape(mixed $string): string
     {
         if ($string instanceof RawWrapper) {

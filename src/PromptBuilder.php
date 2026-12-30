@@ -109,23 +109,14 @@ class PromptBuilder implements PromptBuilderInterface
     #[\NoDiscard]
     public function section(string|\Stringable $title, \Closure $callback, int $level = 2): static
     {
-        $empty = clone $this;
-        $empty->blocks = [];
-        $empty->bindings = [];
-
-        $sub = $callback($empty);
+        $sub = $callback(clone($this, ['blocks' => [], 'bindings' => []]));
 
         if (!$sub instanceof self) {
             throw new \LogicException('The section callback must return the builder it built.');
         }
 
         return $this->heading($title, $level)->addBlock(
-            static function (self $builder) use ($sub) {
-                $section = clone $sub;
-                $section->bindings += $builder->bindings;
-
-                return (string) $section;
-            },
+            static fn(self $builder) => (string) clone($sub, ['bindings' => $sub->bindings + $builder->bindings]),
         );
     }
 
@@ -176,14 +167,14 @@ class PromptBuilder implements PromptBuilderInterface
     #[\NoDiscard]
     public function table(array $rows, ?array $headers = null): static
     {
-        $headers ??= array_keys(array_values($rows)[0] ?? []);
+        $headers ??= array_keys(array_first($rows) ?? []);
 
         if ($headers === []) {
             throw new \InvalidArgumentException('Table requires headers or at least one row.');
         }
 
         // Rows with string keys are matched by header name, lists are matched by position.
-        $keys = $rows !== [] && !array_is_list(array_values($rows)[0]) ? $headers : array_keys($headers);
+        $keys = $rows !== [] && !array_is_list(array_first($rows)) ? $headers : array_keys($headers);
 
         return $this->addBlock(
             static function (self $builder) use ($rows, $headers, $keys) {
@@ -295,6 +286,7 @@ class PromptBuilder implements PromptBuilderInterface
         return $this->addBlock(static fn() => (string) $content);
     }
 
+    #[\Override]
     public function __toString(): string
     {
         $blocks = array_map(fn(\Closure $block) => $block($this), $this->blocks);
@@ -310,10 +302,7 @@ class PromptBuilder implements PromptBuilderInterface
     #[\NoDiscard]
     protected function addBlock(\Closure $block): static
     {
-        $new = clone $this;
-        $new->blocks[] = $block;
-
-        return $new;
+        return clone($this, ['blocks' => [...$this->blocks, $block]]);
     }
 
     protected function resolve(string|\Stringable $text): string

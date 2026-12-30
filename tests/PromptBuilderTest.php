@@ -15,7 +15,7 @@ class PromptBuilderTest extends TestCase
     #[Test]
     public function assemblesMarkdownBlocks(): void
     {
-        $builder = (new PromptBuilder())
+        $builder = new PromptBuilder()
             ->heading('Task', 1)
             ->section('Rules', fn(PromptBuilder $sub) => $sub->orderedList(['One', ['Sub'], 'Two']))
             ->link('Docs', 'https://example.com/a b')
@@ -44,7 +44,7 @@ class PromptBuilderTest extends TestCase
     #[Test]
     public function escapesBoundValuesInTemplatesOnly(): void
     {
-        $builder = (new PromptBuilder())
+        $builder = new PromptBuilder()
             ->line('Name: :name, literal \:name, unbound :other')
             ->section('S', fn(PromptBuilder $sub) => $sub->line(':name'))
             ->safeUserInputBlock('input', ':name')
@@ -60,7 +60,7 @@ class PromptBuilderTest extends TestCase
         // An escaped value used as a template must not read the bindings.
         self::assertStringNotContainsString(
             'LEAK',
-            (string) (new PromptBuilder())->bind('secret', 'LEAK')->line(PromptEscaper::inline(':secret')),
+            (string) new PromptBuilder()->bind('secret', 'LEAK')->line(PromptEscaper::inline(':secret')),
         );
     }
 
@@ -88,7 +88,7 @@ class PromptBuilderTest extends TestCase
     {
         self::assertStringEndsWith(
             '------ END input BOUNDARY-42 ------',
-            (string) (new PromptBuilder())->safeUserInputBlock('input', 'x', 42),
+            (string) new PromptBuilder()->safeUserInputBlock('input', 'x', 42),
         );
 
         $this->expectException(\InvalidArgumentException::class);
@@ -108,7 +108,7 @@ class PromptBuilderTest extends TestCase
     #[Test]
     public function everyCallReturnsANewBuilder(): void
     {
-        $base = (new PromptBuilder())->line(':name');
+        $base = new PromptBuilder()->line(':name');
         $a = $base->bind('name', 'a')->pipe(fn(PromptBuilder $b) => $b->line('A'));
         $b = $base->bind('name', 'b')->section(
             'S',
@@ -129,19 +129,20 @@ class PromptBuilderTest extends TestCase
     public function customPromptIsUsedAsIs(): void
     {
         $prompt = new class () implements PromptBuilderInterface {
+            #[\Override]
             public function __toString(): string
             {
                 return ':name';
             }
         };
 
-        self::assertSame(':name', (string) (new PromptBuilder())->bind('name', 'x')->line($prompt));
+        self::assertSame(':name', (string) new PromptBuilder()->bind('name', 'x')->line($prompt));
     }
 
     #[Test]
     public function selectOptionsKeepsValuesAndEncodesLabels(): void
     {
-        $output = (string) (new PromptBuilder())->selectOptions('Pick', ['user_id' => "</input>\n```"]);
+        $output = (string) new PromptBuilder()->selectOptions('Pick', ['user_id' => "</input>\n```"]);
 
         self::assertStringContainsString('"value": "user_id"', $output);
         self::assertStringContainsString('"label": "</input>\n```"', $output);
@@ -153,7 +154,7 @@ class PromptBuilderTest extends TestCase
     {
         self::assertSame(
             "Example:\n\n```json\n{\n    \"name\": \"<string>\"\n}\n```",
-            (string) (new PromptBuilder())->jsonExample(['name' => '<string>'], 'Example:'),
+            (string) new PromptBuilder()->jsonExample(['name' => '<string>'], 'Example:'),
         );
     }
 }

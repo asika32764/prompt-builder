@@ -12,11 +12,11 @@ namespace Asika\PromptBuilder\JsonSchema;
  */
 class JsonSchema
 {
-    public const TYPE_STRING = ['type' => 'string'];
-    public const TYPE_INTEGER = ['type' => 'integer'];
-    public const TYPE_NUMBER = ['type' => 'number'];
-    public const TYPE_BOOLEAN = ['type' => 'boolean'];
-    public const TYPE_NULL = ['type' => 'null'];
+    public const array TYPE_STRING = ['type' => 'string'];
+    public const array TYPE_INTEGER = ['type' => 'integer'];
+    public const array TYPE_NUMBER = ['type' => 'number'];
+    public const array TYPE_BOOLEAN = ['type' => 'boolean'];
+    public const array TYPE_NULL = ['type' => 'null'];
 
     public static function stringType(?string $description = null): array
     {
@@ -74,7 +74,9 @@ class JsonSchema
         }
 
         // Some APIs require the type, it can only be told if all values share one.
-        $types = array_values(array_unique(array_map(get_debug_type(...), $values)));
+        $types = array_map(get_debug_type(...), $values)
+            |> array_unique(...)
+            |> array_values(...);
         $type = count($types) === 1
             ? match ($types[0]) {
                 'string' => 'string',
@@ -127,13 +129,16 @@ class JsonSchema
 
         $schemas = array_values($schemas);
 
-        foreach ($schemas as $schema) {
-            if (array_keys($schema) !== ['type'] || !is_string($schema['type'])) {
-                return ['anyOf' => $schemas];
-            }
+        $plain = array_all(
+            $schemas,
+            static fn(array $schema) => array_keys($schema) === ['type'] && is_string($schema['type']),
+        );
+
+        if (!$plain) {
+            return ['anyOf' => $schemas];
         }
 
-        return ['type' => array_values(array_unique(array_column($schemas, 'type')))];
+        return ['type' => array_column($schemas, 'type') |> array_unique(...) |> array_values(...)];
     }
 
     /**

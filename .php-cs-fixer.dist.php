@@ -10,8 +10,8 @@ $rules =[
 
     // Project conventions on top of PER Coding Style
     'declare_strict_types' => true,
-    // PHP 8.2 compatible: `(new Foo())->bar()`, not the 8.4 `new Foo()->bar()`
-        'new_expression_parentheses' => ['use_parentheses' => true],
+    // `new Foo()->bar()`, not `(new Foo())->bar()`
+    'new_expression_parentheses' => ['use_parentheses' => false],
     'new_with_parentheses' => [
         'anonymous_class' => true,
         'named_class' => true,

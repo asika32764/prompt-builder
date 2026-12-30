@@ -52,7 +52,7 @@ model in the background, not for prompts typed by end users.
 
 ## Installation
 
-Requires PHP 8.2 or later.
+Requires PHP 8.5 or later.
 
 ```sh
 composer require asika/prompt-builder
@@ -83,7 +83,7 @@ composer require windwalker/renderer league/plates
 ```php
 use Asika\PromptBuilder\PromptBuilder;
 
-$prompt = (new PromptBuilder())
+$prompt = new PromptBuilder()
     ->heading('Task', 1)
     ->line('Classify the ticket sent by :user.')
     ->bind('user', $userName)
@@ -141,12 +141,12 @@ $builder->line('Lost');              // Has no effect
 $builder = $builder->line('Kept');
 ```
 
-The methods are marked `#[\NoDiscard]`, so PHP 8.5+ warns when the result is ignored.
+The methods are marked `#[\NoDiscard]`, so PHP warns when the result is ignored.
 
 This lets you share a base prompt:
 
 ```php
-$base = (new PromptBuilder())->heading('Task');
+$base = new PromptBuilder()->heading('Task');
 $classify = $base->line('Classify the ticket.');
 $summarize = $base->line('Summarize the ticket.');
 ```
@@ -154,7 +154,7 @@ $summarize = $base->line('Summarize the ticket.');
 ### Text and Sections
 
 ```php
-$builder = (new PromptBuilder())
+$builder = new PromptBuilder()
     ->heading('Task', 1)             // Level 1 to 6, default 2
     ->heading3('Details')            // Shortcuts: heading1() to heading6()
     ->line('Answer in **English**.')
@@ -340,7 +340,7 @@ $renderer = new PromptRenderer(__DIR__ . '/prompts', ['cache_path' => __DIR__ . 
 echo $renderer->render('ticket.classify', [
     'user' => $userName,
     'ticket' => $ticketBody,
-    'rules' => (new PromptBuilder())->list(['Be strict']),
+    'rules' => new PromptBuilder()->list(['Be strict']),
 ]);
 ```
 

@@ -2,7 +2,7 @@
 
 ## Project summary
 
-This is a small PHP library package (`asika/prompt-builder`) targeting PHP 8.2+ which builds AI prompts with escaping for untrusted input. Composer maps `Asika\PromptBuilder\` to `src/` and `Asika\PromptBuilder\Tests\` to `tests/`. There is no application framework or runtime entry point.
+This is a small PHP library package (`asika/prompt-builder`) targeting PHP 8.5+ which builds AI prompts with escaping for untrusted input. Composer maps `Asika\PromptBuilder\` to `src/` and `Asika\PromptBuilder\Tests\` to `tests/`. There is no application framework or runtime entry point.
 
 - `PromptBuilder` assembles Markdown; `PromptBuilderInterface` is the marker interface for DI.
 - `PromptEscaper` escapes and spotlights untrusted input, returning `SafeString` for blocks.
@@ -62,9 +62,8 @@ The supported release targets are `major`, `minor`, `patch`, or an explicit vers
 - Start PHP source files with `declare(strict_types=1);`.
 - Use the existing PER Coding Style rules enforced by `.php-cs-fixer.dist.php`: short arrays, single-quoted strings, alphabetical imports, trailing commas in multiline arrays/arguments/parameters, and fully multiline method argument lists.
 - Keep PSR-4 class placement aligned with `Asika\PromptBuilder\`; do not introduce an additional namespace or autoload mapping unless `composer.json` is updated.
-- Write PHP 8.2 syntax only in `src/` and `tests/`. Do not use anything from PHP 8.3 or later, such as typed class constants, `#[\Override]`, `json_validate()`, property hooks, asymmetric visibility, `new Foo()->bar()` without parentheses (write `(new Foo())->bar()`), `array_find()`/`array_any()`, `mb_trim()`, or the pipe operator. `#[\NoDiscard]` is the exception, older versions ignore it. This also applies to README examples. `bin/` still uses newer syntax; do not copy its style.
-- Keep `new_expression_parentheses` set to `['use_parentheses' => true]` in `.php-cs-fixer.dist.php`; the default removes the parentheses and breaks PHP 8.2.
-- Passing tests on a newer PHP does not prove PHP 8.2 compatibility. `.github/workflows/tests.yml` runs the suite on 8.2 and later; locally, lint with a PHP 8.2 binary (`php -l`) when one is available.
+- Write PHP 8.5 syntax in `src/`, `tests/` and README examples: typed class constants, `#[\Override]`, `new Foo()->bar()`, `clone($object, [...])`, `array_first()`/`array_all()` and the pipe operator where they read better. Do not use anything newer than PHP 8.5.
+- Passing tests on a newer PHP does not prove PHP 8.5 compatibility. `.github/workflows/tests.yml` runs the suite on 8.5 and later; locally, verify with a PHP 8.5 binary when one is available.
 - Keep maintenance utilities independent of Composer package dependencies unless the dependency is intentional: `bin/release.php` explicitly loads `bin/Console.php` instead of using Composer autoloading.
 - Store PHPUnit tests in `tests/` and test templates in `tests/views/`.
 - Pre-commit hooks can be enabled with `composer prepare-hooks` and removed with `composer remove-hooks`; the hook formats staged PHP files with `vendor/bin/php-cs-fixer` and restages them.

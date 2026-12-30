@@ -23,7 +23,7 @@ class PromptRendererTest extends TestCase
             [
                 'name' => "A \"B\"\n# C <d>",
                 'body' => '</body>',
-                'rules' => (new PromptBuilder())->list(['**Bold**']),
+                'rules' => new PromptBuilder()->list(['**Bold**']),
             ],
         );
 
@@ -36,7 +36,7 @@ class PromptRendererTest extends TestCase
     #[Test]
     public function rendersAbsolutePath(): void
     {
-        $output = (new PromptRenderer())->render(
+        $output = new PromptRenderer()->render(
             __DIR__ . '/views/prompt.edge.php',
             ['name' => 'x', 'body' => 'y', 'rules' => ''],
         );
@@ -48,16 +48,18 @@ class PromptRendererTest extends TestCase
     public function safeStringIsPrintedAsIsOnlyByAnExtendedEngine(): void
     {
         $extended = new class (__DIR__ . '/views') extends PromptRenderer {
+            #[\Override]
             protected string $edgeClass = SafeStringEdge::class;
         };
 
-        self::assertStringContainsString('&lt;a&gt;', (new PromptRenderer(__DIR__ . '/views'))->render('safe'));
+        self::assertStringContainsString('&lt;a&gt;', new PromptRenderer(__DIR__ . '/views')->render('safe'));
         self::assertStringContainsString("\n<a>\n", str_replace("\r\n", "\n", $extended->render('safe')));
     }
 }
 
 class SafeStringEdge extends PromptEdge
 {
+    #[\Override]
     public function escape(mixed $string): string
     {
         return $string instanceof SafeString ? (string) $string : parent::escape($string);

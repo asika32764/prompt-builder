@@ -4,7 +4,7 @@ applyTo: "src/**/**"
 
 # PHP Development Guide
 
-This package requires PHP `^8.2`. Use PHP 8.2 syntax and functions only: no typed class constants, property hooks, asymmetric visibility, `new Foo()->bar()` without parentheses, or other PHP 8.3+ features.
+This package requires PHP `^8.5`. Use PHP 8.5 syntax and functions, such as typed class constants, `#[\Override]`, `new Foo()->bar()` without parentheses, `clone()` with properties and the pipe operator.
 
 - Start PHP source files with `declare(strict_types=1);`.
 - Place public library classes under `./../../src/` and use the `Asika\PromptBuilder\` namespace mapping.

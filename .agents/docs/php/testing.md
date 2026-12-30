@@ -1,6 +1,6 @@
 # PHPUnit testing
 
-This package uses PHPUnit 11, so tests also run on PHP 8.2. Consult the current PHPUnit documentation when an API's behavior is uncertain.
+This package uses PHPUnit 11. Consult the current PHPUnit documentation when an API's behavior is uncertain.
 
 ## Test methods and lifecycle
 

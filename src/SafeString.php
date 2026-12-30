@@ -13,6 +13,7 @@ class SafeString implements \Stringable
 {
     public function __construct(private readonly string $value) {}
 
+    #[\Override]
     public function __toString(): string
     {
         return $this->value;

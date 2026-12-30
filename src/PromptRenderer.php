@@ -23,6 +23,9 @@ class PromptRenderer
 {
     protected RendererInterface $renderer;
 
+    /** @var class-string<PromptEdge> Override this in a subclass to customize `{{ }}`. */
+    protected string $edgeClass = PromptEdge::class;
+
     /**
      * @param string|array           $paths    Template directories, ignored if $renderer is provided.
      * @param array                  $options  Renderer options, ignored if $renderer is provided.
@@ -51,7 +54,7 @@ class PromptRenderer
             function (object $adapter): object {
                 if ($adapter instanceof EdgeRenderer) {
                     $adapter->setEngineBuilder(
-                        static fn(array $options) => new PromptEdge(
+                        fn(array $options) => new $this->edgeClass(
                             new EdgeFileLoader($options['paths'] ?? [], $options['file_extensions'] ?: null),
                             ($options['cache_path'] ?? null)
                                 ? new EdgeFileCache($options['cache_path'])

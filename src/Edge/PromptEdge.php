@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Asika\PromptBuilder\Edge;
 
-use Asika\PromptBuilder\PromptBuilder;
+use Asika\PromptBuilder\PromptBuilderInterface;
 use Asika\PromptBuilder\PromptEscaper;
 use Windwalker\Edge\Edge;
 use Windwalker\Utilities\Wrapper\RawWrapper;
@@ -21,7 +21,7 @@ class PromptEdge extends Edge
         }
 
         // Already escaped by itself.
-        if ($string instanceof PromptBuilder) {
+        if ($string instanceof PromptBuilderInterface) {
             return (string) $string;
         }
 

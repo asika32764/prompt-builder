@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Asika\PromptBuilder;
 
+use Windwalker\Utilities\Classes\FlowControlTrait;
+
 /**
  * Assembles a Markdown prompt. Nothing is rendered, the output is plain text.
  *
  * Text passed to heading(), line(), link(), list(), table() and the questions or instructions is trusted
  * Markdown. Pass untrusted values through bind(), safeUserInputBlock(), codeBlock() or selectOptions().
  */
-class PromptBuilder implements \Stringable
+class PromptBuilder implements PromptBuilderInterface
 {
+    // Not ChainingTrait, which does not exist in the Windwalker 4.1 used on PHP 8.2.
+    use FlowControlTrait;
+
     /** @var list<\Closure(): string> */
     protected array $blocks = [];
 
@@ -185,18 +190,23 @@ class PromptBuilder implements \Stringable
     }
 
     /**
-     * Add untrusted content between random boundaries. Variables inside it are not replaced.
+     * Add untrusted content between boundaries. Variables inside it are not replaced.
+     *
+     * @see PromptEscaper::safeUserInputBlock()
      */
-    public function safeUserInputBlock(string $label, string|\Stringable $content): static
-    {
-        $block = PromptEscaper::safeUserInputBlock($label, $content);
+    public function safeUserInputBlock(
+        string $label,
+        string|\Stringable $content,
+        string|int|null $boundaryId = null,
+    ): static {
+        $block = (string) PromptEscaper::safeUserInputBlock($label, $content, $boundaryId);
 
         return $this->addBlock(fn() => $block);
     }
 
     public function codeBlock(string|\Stringable $code, string $language = ''): static
     {
-        $block = PromptEscaper::fence($code, $language);
+        $block = (string) PromptEscaper::fence($code, $language);
 
         return $this->addBlock(fn() => $block);
     }
@@ -229,7 +239,7 @@ class PromptBuilder implements \Stringable
     protected function resolve(string|\Stringable $text): string
     {
         // A builder has already resolved its own variables, resolving again would touch its untrusted content.
-        if ($text instanceof self) {
+        if ($text instanceof PromptBuilderInterface || $text instanceof SafeString) {
             return (string) $text;
         }
 

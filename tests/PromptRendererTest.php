@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Asika\PromptBuilder\Tests;
 
+use Asika\PromptBuilder\Edge\PromptEdge;
 use Asika\PromptBuilder\PromptBuilder;
 use Asika\PromptBuilder\PromptRenderer;
+use Asika\PromptBuilder\SafeString;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -40,5 +42,24 @@ class PromptRendererTest extends TestCase
         );
 
         self::assertStringStartsWith('Name: x', $output);
+    }
+
+    #[Test]
+    public function safeStringIsPrintedAsIsOnlyByAnExtendedEngine(): void
+    {
+        $extended = new class (__DIR__ . '/views') extends PromptRenderer {
+            protected string $edgeClass = SafeStringEdge::class;
+        };
+
+        self::assertStringContainsString('&lt;a&gt;', (new PromptRenderer(__DIR__ . '/views'))->render('safe'));
+        self::assertStringContainsString("\n<a>\n", str_replace("\r\n", "\n", $extended->render('safe')));
+    }
+}
+
+class SafeStringEdge extends PromptEdge
+{
+    public function escape(mixed $string): string
+    {
+        return $string instanceof SafeString ? (string) $string : parent::escape($string);
     }
 }

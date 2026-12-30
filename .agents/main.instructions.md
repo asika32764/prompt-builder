@@ -59,7 +59,7 @@ The supported release targets are `major`, `minor`, `patch`, or an explicit vers
 - Keep PSR-4 class placement aligned with `Asika\PromptBuilder\`; do not introduce an additional namespace or autoload mapping unless `composer.json` is updated.
 - Write PHP 8.2 syntax only in `src/` and `tests/`. Do not use anything from PHP 8.3 or later, such as typed class constants, `#[\Override]`, `json_validate()`, property hooks, asymmetric visibility, `new Foo()->bar()` without parentheses (write `(new Foo())->bar()`), `array_find()`/`array_any()`, `mb_trim()`, or the pipe operator. This also applies to README examples. `bin/` still uses newer syntax; do not copy its style.
 - Keep `new_expression_parentheses` set to `['use_parentheses' => true]` in `.php-cs-fixer.dist.php`; the default removes the parentheses and breaks PHP 8.2.
-- The installed dev tools require PHP 8.4, so passing tests there does not prove PHP 8.2 compatibility. Lint with a PHP 8.2 binary (`php -l`) when one is available.
+- Passing tests on a newer PHP does not prove PHP 8.2 compatibility. `.github/workflows/tests.yml` runs the suite on 8.2 and later; locally, lint with a PHP 8.2 binary (`php -l`) when one is available.
 - Keep maintenance utilities independent of Composer package dependencies unless the dependency is intentional: `bin/release.php` explicitly loads `bin/Console.php` instead of using Composer autoloading.
 - Store test configuration and PHPUnit tests in the roots already covered by `.php-cs-fixer.dist.php`: `tests/` and `phpunit.xml`.
 - Pre-commit hooks can be enabled with `composer prepare-hooks` and removed with `composer remove-hooks`; the hook formats staged PHP files and restages them.

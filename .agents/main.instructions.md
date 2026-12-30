@@ -4,17 +4,13 @@
 
 This is a small PHP library package (`asika/prompt-builder`) targeting PHP 8.2+. Composer maps `Asika\PromptBuilder\` to `src/`; the public library implementation should therefore be added under `src/` as PSR-4 classes. The package currently has no application framework, runtime entry point, or populated `src/` and `tests/` directories.
 
-The repository also contains project maintenance tooling:
-
-- `bin/Console.php` is a bundled, standalone implementation of `Asika\SimpleConsole.Console` for argument parsing, help text, prompts, and process execution.
-- `bin/release.php` extends that console, updates `VERSION`, creates a git commit/tag, and pushes both. It requires `bin/Console.php` and is run directly with PHP.
-- `VERSION` is the current release version and is read and rewritten by `bin/release.php`.
-
 ## Setup and commands
+
+Assume a Linux or macOS environment by default. Write filesystem paths with `/` and use POSIX shell commands unless the user specifies another environment.
 
 Install dependencies with Composer:
 
-```powershell
+```sh
 composer install
 ```
 
@@ -28,27 +24,27 @@ At present, this check may fail because `.php-cs-fixer.dist.php` includes `etc/`
 
 Apply code-style fixes:
 
-```powershell
+```sh
 composer cs-fix
 ```
 
-PHPUnit is a development dependency, but there is currently no PHPUnit configuration or test directory. Once tests exist, run the suite on Windows with:
+PHPUnit is a development dependency. Once tests exist, run the suite with:
 
-```powershell
-vendor\bin\phpunit.bat
+```sh
+vendor/bin/phpunit
 ```
 
 Run one test class or file with:
 
-```powershell
-vendor\bin\phpunit.bat tests\ExampleTest.php
+```sh
+vendor/bin/phpunit tests/ExampleTest.php
 ```
 
 There is no separate build command.
 
 Release tooling is destructive and must be previewed first:
 
-```powershell
+```sh
 php bin/release.php patch --dry-run --from=0.1.0
 ```
 

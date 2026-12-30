@@ -10,7 +10,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Asika\\PromptBuilder\\Tests": "tests/"
+            "Asika\\PromptBuilder\\Tests\\": "tests/"
         }
     },
     "authors": [

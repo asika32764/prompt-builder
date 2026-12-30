@@ -20,7 +20,7 @@ model in the background, not for prompts typed by end users.
 ## Table of Contents
 
 <!-- TOC -->
-* [PHP Prompt Builder](#php-prompt-builder)
+* [PHP AI Prompt Builder](#php-ai-prompt-builder)
   * [Table of Contents](#table-of-contents)
   * [Installation](#installation)
   * [Quick Start](#quick-start)
@@ -52,13 +52,18 @@ model in the background, not for prompts typed by end users.
 
 ## Installation
 
-Requires PHP 8.5 or later.
+Requires the `mbstring` extension. Choose the package version by your PHP version:
+
+| PHP        | Package version |
+|------------|-----------------|
+| 8.2 - 8.4  | 0.1.0           |
+| 8.5+       | 0.2.0           |
 
 ```sh
 composer require asika/prompt-builder
 ```
 
-`PromptBuilder` and `JsonSchema` have no dependencies. To use [PromptRenderer](#promptrenderer), also install the
+`PromptBuilder` and `JsonSchema` have no package dependencies. To use [PromptRenderer](#promptrenderer), also install the
 packages of your template engine:
 
 ```sh

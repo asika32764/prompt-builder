@@ -1,6 +1,6 @@
 # PHPUnit testing
 
-This package uses PHPUnit 11. Consult the current PHPUnit documentation when an API's behavior is uncertain.
+This package uses PHPUnit 13. Consult the current PHPUnit documentation when an API's behavior is uncertain.
 
 ## Test methods and lifecycle
 
@@ -10,7 +10,7 @@ This package uses PHPUnit 11. Consult the current PHPUnit documentation when an 
 
 ## Test doubles and coverage
 
-- Use `createStub()` when only return values are needed and `createMock()` when verifying interactions with `expects()`.
+- Use `createStub()` when only return values are needed and `createMock()` when verifying interactions with `expects()`. Do not use the deprecated `any()` matcher, or `with()` without `expects()`.
 - Use test doubles for unrelated collaborators; use real resources only when their integration behavior is under test.
 - Do not add tests solely for trivial getters, setters, or proxy methods. Test them through meaningful behavior or exclude them from coverage if that is the project's established policy.
 - For exception messages, use `expectExceptionMessage()` or `expectExceptionMessageMatches()`.

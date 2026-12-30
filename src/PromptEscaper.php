@@ -19,6 +19,7 @@ class PromptEscaper
      *
      * @param bool $escapeVariables Prevent `:name` from being replaced if the result is passed to a builder.
      */
+    #[\NoDiscard]
     public static function inline(string|\Stringable $value, bool $escapeVariables = true): string
     {
         $value = trim((string) preg_replace('/[\s\x{85}\x{2028}\x{2029}]+/u', ' ', static::sanitize($value)));
@@ -58,6 +59,7 @@ class PromptEscaper
      *
      * @throws \InvalidArgumentException If the content contains the boundary of a custom ID.
      */
+    #[\NoDiscard]
     public static function safeUserInputBlock(
         string $label,
         string|\Stringable $content,
@@ -90,6 +92,7 @@ class PromptEscaper
     /**
      * Wrap content in a code fence which is longer than any backtick run inside it.
      */
+    #[\NoDiscard]
     public static function fence(string|\Stringable $content, string $language = ''): SafeString
     {
         if (!preg_match('/^[A-Za-z0-9_+.#\-]*$/D', $language)) {
@@ -109,6 +112,7 @@ class PromptEscaper
     /**
      * Fix invalid UTF-8, normalize line breaks and remove control or invisible characters.
      */
+    #[\NoDiscard]
     public static function sanitize(string|\Stringable $value): string
     {
         $value = mb_scrub((string) $value, 'UTF-8');

@@ -356,7 +356,6 @@ class PromptBuilder implements PromptBuilderInterface
     {
         $lines = [];
         $number = 0;
-        $childIndent = $indent . ($ordered ? '   ' : '  ');
 
         foreach ($items as $key => $item) {
             if (is_array($item)) {
@@ -364,7 +363,9 @@ class PromptBuilder implements PromptBuilderInterface
                     $lines[] = $this->formatItem($key, $ordered, ++$number, $indent);
                 }
 
-                $lines[] = $this->formatList($item, $ordered, $childIndent);
+                // Nested lists must start at the content column of the parent item.
+                $width = $ordered ? strlen(max($number, 1) . '. ') : 2;
+                $lines[] = $this->formatList($item, $ordered, $indent . str_repeat(' ', $width));
 
                 continue;
             }

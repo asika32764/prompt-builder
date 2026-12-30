@@ -88,7 +88,7 @@ Public usage is documented in [README.md](../README.md).
 
 ## Design rules
 
-- `require` in `composer.json` contains only PHP. `PromptBuilder`, `PromptEscaper` and `JsonSchema` must work without any package; template engine packages belong in `require-dev` and `suggest`. When they change, update the per-engine install commands in `README.md`.
+- `require` in `composer.json` contains only PHP and `ext-mbstring`. `PromptBuilder`, `PromptEscaper` and `JsonSchema` must work without any package; template engine packages belong in `require-dev` and `suggest`. When they change, update the per-engine install commands in `README.md`.
 - `PromptBuilder` is immutable. Methods that add or change something return a new instance, are marked `#[\NoDiscard]`, and add blocks through `addBlock()`. Block closures are `static` and use the builder passed to them, not `$this`, so bindings of the printed instance apply. `section()` callbacks must return the builder.
 - Flow control is only `pipe()`, do not add a flow control trait dependency.
 - Builder text arguments are trusted Markdown. Untrusted values go through `bind()`, `safeUserInputBlock()`, `codeBlock()` or `selectOptions()`.

@@ -1,0 +1,24 @@
+# Text files
+* text=auto eol=lf
+
+# Folders
+/.agents export-ignore
+/.agents/** export-ignore
+/.githooks export-ignore
+/.githooks/** export-ignore
+/.github export-ignore
+/.github/** export-ignore
+/tests export-ignore
+/tests/** export-ignore
+/tmp export-ignore
+/tmp/** export-ignore
+/vendor export-ignore
+/vendor/** export-ignore
+
+# Files
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/AGENTS.md export-ignore
+/phpunit.dist.xml export-ignore
+/REVIEW.md export-ignore

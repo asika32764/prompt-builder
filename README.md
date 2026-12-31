@@ -10,11 +10,11 @@ model in the background, not for prompts typed by end users.
 
 - `PromptBuilder` assembles Markdown with a fluent interface.
 - `PromptRenderer` renders prompt templates with [Windwalker Renderer](https://windwalker.io/documentation/components/renderer/composite.html). Edge is the default, other engines can be injected:
-  - [Edge](https://windwalker.io/documentation/components/edge/) (Blade compatible)
   - [League Plates](https://platesphp.com/)
-  - [Blade](https://laravel.com/docs/blade)
+  - [Laravel Blade](https://laravel.com/docs/blade)
   - [Twig](https://twig.symfony.com/)
   - [Mustache](https://mustache.github.io/)
+  - [Edge](https://windwalker.io/documentation/components/edge/) (Blade compatible)
 - `JsonSchema` builds OpenAI compatible JSON schemas for prompts.
 
 ## Table of Contents
@@ -78,14 +78,13 @@ Requires the `mbstring` extension. Choose the package version by your PHP versio
 composer require asika/prompt-builder
 ```
 
-`PromptBuilder` and `JsonSchema` have no package dependencies. To use [PromptRenderer](#promptrenderer), also install the
-packages of your template engine:
+By default, `PromptBuilder` and `JsonSchema` have no any dependencies, you can simply make markdown style prompts.
+
+To use template engine through [PromptRenderer](#promptrenderer), install the
+packages below:
 
 ```sh
-# Edge (default)
-composer require windwalker/renderer windwalker/edge
-
-# Blade
+# Laravel Blade
 composer require windwalker/renderer illuminate/view
 
 # Twig
@@ -96,6 +95,9 @@ composer require windwalker/renderer mustache/mustache
 
 # Plates
 composer require windwalker/renderer league/plates
+
+# Edge
+composer require windwalker/renderer windwalker/edge
 ```
 
 ## Quick Start
